@@ -1,0 +1,80 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Transform: AWS::Serverless-2016-10-31
+Description: AeroLink serverless event handlers
+
+Globals:
+  Function:
+    Runtime: nodejs20.x
+    Timeout: 30
+    MemorySize: 256
+
+Resources:
+  AeroLinkEventBus:
+    Type: AWS::Events::EventBus
+    Properties:
+      Name: aerolink-events
+
+  SeatAvailabilityTopic:
+    Type: AWS::SNS::Topic
+    Properties:
+      TopicName: aerolink-seat-availability
+
+  BaggageStatusTopic:
+    Type: AWS::SNS::Topic
+    Properties:
+      TopicName: aerolink-baggage-status
+
+  BaggageHandlerFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      CodeUri: ../lambdas/baggage-handler/
+      Handler: dist/index.handler
+      Environment:
+        Variables:
+          BAGGAGE_SNS_TOPIC_ARN: !Ref BaggageStatusTopic
+      Events:
+        BaggageRule:
+          Type: EventBridgeRule
+          Properties:
+            EventBusName: !Ref AeroLinkEventBus
+            Pattern:
+              detail-type:
+                - BaggageStatusChanged
+
+  SeatAvailabilityFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      CodeUri: ../lambdas/seat-availability/
+      Handler: dist/index.handler
+      Environment:
+        Variables:
+          SEAT_SNS_TOPIC_ARN: !Ref SeatAvailabilityTopic
+      Events:
+        SeatRule:
+          Type: EventBridgeRule
+          Properties:
+            EventBusName: !Ref AeroLinkEventBus
+            Pattern:
+              detail-type:
+                - SeatAvailabilityChanged
+
+  PaymentWebhookFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      CodeUri: ../lambdas/payment-webhook/
+      Handler: dist/index.handler
+      Environment:
+        Variables:
+          EVENT_BUS_NAME: !Ref AeroLinkEventBus
+      Events:
+        WebhookApi:
+          Type: Api
+          Properties:
+            Path: /webhooks/payment
+            Method: post
+
+Outputs:
+  EventBusName:
+    Value: !Ref AeroLinkEventBus
+  PaymentWebhookUrl:
+    Value: !Sub 'https://${ServerlessRestApi}.execute-api.${AWS::Region}.amazonaws.com/Prod/webhooks/payment'

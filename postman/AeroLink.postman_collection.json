@@ -1,0 +1,564 @@
+{
+  "info": {
+    "name": "AeroLink API",
+    "description": "AeroLink ECDWA microservices — passenger booking flow, check-in, baggage, and agent ops.\n\n**Setup**\n1. Set `baseUrl` to your API Gateway URL (default: deployed ap-south-1) or `http://localhost:3001` when using docker-compose with gateway proxy.\n2. Run **Passenger Journey** folder in order (Collection Runner) — variables chain automatically.\n3. For local dev without a single proxy, set per-service URLs in the old variables (see collection variables).\n\n**Demo emails (SES sandbox)**\n- Passenger: `devi0024@yahoo.com`\n- Admin/ops: `devi.dissanyake@gmail.com`",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "https://ksccml6a57.execute-api.ap-south-1.amazonaws.com"
+    },
+    {
+      "key": "base_booking",
+      "value": "https://ksccml6a57.execute-api.ap-south-1.amazonaws.com"
+    },
+    {
+      "key": "base_flight_ops",
+      "value": "https://ksccml6a57.execute-api.ap-south-1.amazonaws.com"
+    },
+    {
+      "key": "base_payment",
+      "value": "https://ksccml6a57.execute-api.ap-south-1.amazonaws.com"
+    },
+    {
+      "key": "base_checkin",
+      "value": "https://ksccml6a57.execute-api.ap-south-1.amazonaws.com"
+    },
+    {
+      "key": "base_baggage",
+      "value": "https://ksccml6a57.execute-api.ap-south-1.amazonaws.com"
+    },
+    {
+      "key": "passengerEmail",
+      "value": "devi0024@yahoo.com"
+    },
+    {
+      "key": "token",
+      "value": ""
+    },
+    {
+      "key": "agentToken",
+      "value": ""
+    },
+    {
+      "key": "flightId",
+      "value": ""
+    },
+    {
+      "key": "flightPrice",
+      "value": "450"
+    },
+    {
+      "key": "seatNumber",
+      "value": "12A"
+    },
+    {
+      "key": "bookingId",
+      "value": ""
+    },
+    {
+      "key": "paymentId",
+      "value": ""
+    },
+    {
+      "key": "baggageId",
+      "value": ""
+    },
+    {
+      "key": "bagTag",
+      "value": ""
+    }
+  ],
+  "item": [
+    {
+      "name": "Passenger Journey",
+      "description": "Run this folder in order. Each step saves IDs to collection variables for the next request.",
+      "item": [
+        {
+          "name": "1. Auth Token (Passenger)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                  "const json = pm.response.json();",
+                  "pm.test('accessToken present', () => pm.expect(json.accessToken).to.be.a('string').and.not.empty);",
+                  "pm.collectionVariables.set('token', json.accessToken);"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{passengerEmail}}\",\n  \"role\": \"passenger\"\n}"
+            },
+            "url": "{{baseUrl}}/auth/token"
+          }
+        },
+        {
+          "name": "2. List Flights",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                  "const flights = pm.response.json();",
+                  "pm.test('Has flights', () => pm.expect(flights.length).to.be.above(0));",
+                  "pm.collectionVariables.set('flightId', flights[0].id);",
+                  "pm.collectionVariables.set('flightPrice', String(Math.round(Number(flights[0].price))));"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/flights"
+          }
+        },
+        {
+          "name": "3. Get Seat Map",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "exec": [
+                  "const row = Math.floor(Math.random() * 20) + 5;",
+                  "const col = String.fromCharCode(65 + Math.floor(Math.random() * 6));",
+                  "pm.collectionVariables.set('seatNumber', row + col);"
+                ],
+                "type": "text/javascript"
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                  "const json = pm.response.json();",
+                  "pm.test('Seat layout returned', () => pm.expect(json.seats).to.be.an('array'));"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/flights/{{flightId}}/seats"
+          }
+        },
+        {
+          "name": "4. Create Booking",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status 201', () => pm.response.to.have.status(201));",
+                  "const b = pm.response.json();",
+                  "pm.collectionVariables.set('bookingId', b.id);",
+                  "pm.test('Booking pending', () => pm.expect(b.status).to.eql('pending'));"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"flightId\": \"{{flightId}}\",\n  \"passengerName\": \"Jane Doe\",\n  \"passengerEmail\": \"{{passengerEmail}}\",\n  \"seatNumber\": \"{{seatNumber}}\"\n}"
+            },
+            "url": "{{baseUrl}}/bookings"
+          }
+        },
+        {
+          "name": "5. Get Booking",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                  "const b = pm.response.json();",
+                  "pm.test('Booking ID matches', () => pm.expect(b.id).to.eql(pm.collectionVariables.get('bookingId')));"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+            "url": "{{baseUrl}}/bookings/{{bookingId}}"
+          }
+        },
+        {
+          "name": "6. Create Mock Payment",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status 201', () => pm.response.to.have.status(201));",
+                  "const p = pm.response.json();",
+                  "pm.collectionVariables.set('paymentId', p.id);"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"bookingId\": \"{{bookingId}}\",\n  \"amount\": {{flightPrice}}\n}"
+            },
+            "url": "{{baseUrl}}/payments"
+          }
+        },
+        {
+          "name": "7. Confirm Payment (e-ticket email)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                  "const json = pm.response.json();",
+                  "pm.test('Payment succeeded', () => pm.expect(json.status).to.eql('succeeded'));"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+            "url": "{{baseUrl}}/payments/{{paymentId}}/confirm"
+          }
+        },
+        {
+          "name": "8. Check-in (bookingId + email)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status 200 or 201', () => pm.expect(pm.response.code).to.be.oneOf([200, 201]));",
+                  "const json = pm.response.json();",
+                  "pm.test('Boarding pass code', () => pm.expect(json.boardingPassCode).to.be.a('string'));"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"bookingId\": \"{{bookingId}}\",\n  \"passengerEmail\": \"{{passengerEmail}}\"\n}"
+            },
+            "url": "{{baseUrl}}/check-in"
+          }
+        },
+        {
+          "name": "9. Get Check-in Status",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+            "url": "{{baseUrl}}/check-in/{{bookingId}}"
+          }
+        },
+        {
+          "name": "10. Register Baggage",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status 201', () => pm.response.to.have.status(201));",
+                  "const json = pm.response.json();",
+                  "pm.collectionVariables.set('baggageId', json.id);",
+                  "pm.collectionVariables.set('bagTag', json.tagNumber);",
+                  "pm.test('Tag assigned', () => pm.expect(json.tagNumber).to.match(/^BAG-/));"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"bookingId\": \"{{bookingId}}\",\n  \"bagType\": \"checked\",\n  \"weightKg\": 23\n}"
+            },
+            "url": "{{baseUrl}}/baggage"
+          }
+        },
+        {
+          "name": "11. Get Baggage by ID",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                  "const json = pm.response.json();",
+                  "pm.test('Linked to booking', () => pm.expect(json.bookingId).to.eql(pm.collectionVariables.get('bookingId')));",
+                  "pm.test('Tag present', () => pm.expect(json.tagNumber).to.match(/^BAG-/));"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+            "url": "{{baseUrl}}/baggage/{{baggageId}}"
+          }
+        },
+        {
+          "name": "12. Track Baggage by Tag",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                  "const json = pm.response.json();",
+                  "pm.test('Tag matches', () => pm.expect(json.tagNumber).to.eql(pm.collectionVariables.get('bagTag')));"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+            "url": "{{baseUrl}}/baggage/tag/{{bagTag}}"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Agent / Ops",
+      "description": "Airport ops endpoints — requires agent or admin role.",
+      "item": [
+        {
+          "name": "1. Auth Token (Agent)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                  "const json = pm.response.json();",
+                  "pm.collectionVariables.set('agentToken', json.accessToken);",
+                  "pm.collectionVariables.set('token', json.accessToken);"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"devi.dissanyake@gmail.com\",\n  \"role\": \"agent\"\n}"
+            },
+            "url": "{{baseUrl}}/auth/token"
+          }
+        },
+        {
+          "name": "2. Update Flight Pricing",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{agentToken}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"price\": 499\n}"
+            },
+            "url": "{{baseUrl}}/flights/{{flightId}}/pricing"
+          }
+        },
+        {
+          "name": "3. Update Flight Schedule",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{agentToken}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"departureAt\": \"2026-12-15T08:30:00.000Z\"\n}"
+            },
+            "url": "{{baseUrl}}/flights/{{flightId}}/schedule"
+          }
+        },
+        {
+          "name": "4. Update Baggage Status",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                  "const json = pm.response.json();",
+                  "pm.test('Status updated', () => pm.expect(json.status).to.eql('loaded'));"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{agentToken}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"loaded\"\n}"
+            },
+            "url": "{{baseUrl}}/baggage/{{baggageId}}/status"
+          }
+        },
+        {
+          "name": "5. Booking Pricing View (EventBridge sync)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{agentToken}}" }],
+            "url": "{{baseUrl}}/bookings/pricing-view"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Legacy / Alternate",
+      "description": "Older endpoints kept for backward compatibility.",
+      "item": [
+        {
+          "name": "Check-in by URL (bookingId only)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"passengerEmail\": \"{{passengerEmail}}\"\n}"
+            },
+            "url": "{{baseUrl}}/check-in/{{bookingId}}"
+          }
+        },
+        {
+          "name": "List My Bookings",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                  "const bookings = pm.response.json();",
+                  "pm.test('Returns array', () => pm.expect(bookings).to.be.an('array'));",
+                  "const bid = pm.collectionVariables.get('bookingId');",
+                  "if (bid) {",
+                  "  pm.test('Current booking in list', () => pm.expect(bookings.some(b => b.id === bid)).to.be.true);",
+                  "}"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+            "url": "{{baseUrl}}/bookings"
+          }
+        },
+        {
+          "name": "List Events (event_log)",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+            "url": "{{baseUrl}}/events?limit=20"
+          }
+        }
+      ]
+    }
+  ]
+}

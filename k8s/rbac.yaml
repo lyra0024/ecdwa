@@ -1,0 +1,7 @@
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: aerolink-app
+  namespace: aerolink
+  annotations:
+    eks.amazonaws.com/role-arn: REPLACE_EVENTBRIDGE_ROLE_ARN

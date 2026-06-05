@@ -1,0 +1,9 @@
+project_name = "aerolink"
+environment  = "short-run"
+aws_region   = "ap-south-1"
+
+# Optional: your domain for Route53 + HTTPS (e.g. aerolink.example.com)
+domain_name = ""
+
+# 4-5 day window — use short-run.tfvars as-is
+# cp short-run.tfvars terraform.tfvars

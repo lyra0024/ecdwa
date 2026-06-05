@@ -1,0 +1,260 @@
+# Replace ACCOUNT_ID with your AWS account after terraform apply / deploy-aws.sh
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: flight-ops
+  namespace: aerolink
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: flight-ops
+  template:
+    metadata:
+      labels:
+        app: flight-ops
+    spec:
+      serviceAccountName: aerolink-app
+      containers:
+        - name: flight-ops
+          image: 570634575442.dkr.ecr.ap-south-1.amazonaws.com/aerolink-flight-ops:latest
+          ports:
+            - containerPort: 3004
+          envFrom:
+            - configMapRef:
+                name: aerolink-config
+            - secretRef:
+                name: aerolink-secrets
+          env:
+            - name: PORT
+              value: "3004"
+          resources:
+            requests:
+              cpu: 100m
+              memory: 128Mi
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: flight-ops
+  namespace: aerolink
+spec:
+  selector:
+    app: flight-ops
+  ports:
+    - port: 3004
+      targetPort: 3004
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: booking
+  namespace: aerolink
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: booking
+  template:
+    metadata:
+      labels:
+        app: booking
+    spec:
+      serviceAccountName: aerolink-app
+      containers:
+        - name: booking
+          image: 570634575442.dkr.ecr.ap-south-1.amazonaws.com/aerolink-booking:latest
+          ports:
+            - containerPort: 3001
+          envFrom:
+            - configMapRef:
+                name: aerolink-config
+            - secretRef:
+                name: aerolink-secrets
+          env:
+            - name: PORT
+              value: "3001"
+            - name: XRAY_ENABLED
+              value: "true"
+            - name: AWS_XRAY_DAEMON_ADDRESS
+              value: "xray-daemon.aerolink.svc.cluster.local:2000"
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: booking
+  namespace: aerolink
+spec:
+  selector:
+    app: booking
+  ports:
+    - port: 3001
+      targetPort: 3001
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: payment
+  namespace: aerolink
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: payment
+  template:
+    metadata:
+      labels:
+        app: payment
+    spec:
+      serviceAccountName: aerolink-app
+      containers:
+        - name: payment
+          image: 570634575442.dkr.ecr.ap-south-1.amazonaws.com/aerolink-payment:latest
+          ports:
+            - containerPort: 3005
+          envFrom:
+            - configMapRef:
+                name: aerolink-config
+            - secretRef:
+                name: aerolink-secrets
+          env:
+            - name: PORT
+              value: "3005"
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: payment
+  namespace: aerolink
+spec:
+  selector:
+    app: payment
+  ports:
+    - port: 3005
+      targetPort: 3005
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: check-in
+  namespace: aerolink
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: check-in
+  template:
+    metadata:
+      labels:
+        app: check-in
+    spec:
+      serviceAccountName: aerolink-app
+      containers:
+        - name: check-in
+          image: 570634575442.dkr.ecr.ap-south-1.amazonaws.com/aerolink-check-in:latest
+          ports:
+            - containerPort: 3002
+          envFrom:
+            - configMapRef:
+                name: aerolink-config
+            - secretRef:
+                name: aerolink-secrets
+          env:
+            - name: PORT
+              value: "3002"
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: check-in
+  namespace: aerolink
+spec:
+  selector:
+    app: check-in
+  ports:
+    - port: 3002
+      targetPort: 3002
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: baggage
+  namespace: aerolink
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: baggage
+  template:
+    metadata:
+      labels:
+        app: baggage
+    spec:
+      serviceAccountName: aerolink-app
+      containers:
+        - name: baggage
+          image: 570634575442.dkr.ecr.ap-south-1.amazonaws.com/aerolink-baggage:latest
+          ports:
+            - containerPort: 3003
+          envFrom:
+            - configMapRef:
+                name: aerolink-config
+            - secretRef:
+                name: aerolink-secrets
+          env:
+            - name: PORT
+              value: "3003"
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: baggage
+  namespace: aerolink
+spec:
+  selector:
+    app: baggage
+  ports:
+    - port: 3003
+      targetPort: 3003
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: gateway
+  namespace: aerolink
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: gateway
+  template:
+    metadata:
+      labels:
+        app: gateway
+    spec:
+      containers:
+        - name: gateway
+          image: 570634575442.dkr.ecr.ap-south-1.amazonaws.com/aerolink-gateway:latest
+          ports:
+            - containerPort: 8080
+          envFrom:
+            - configMapRef:
+                name: aerolink-config
+          env:
+            - name: PORT
+              value: "8080"
+            - name: PUBLIC_API_BASE
+              value: "same-origin"
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: gateway
+  namespace: aerolink
+spec:
+  selector:
+    app: gateway
+  ports:
+    - port: 8080
+      targetPort: 8080

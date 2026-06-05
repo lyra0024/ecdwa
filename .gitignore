@@ -1,0 +1,13 @@
+node_modules/
+dist/
+.env
+.env.local
+infra/terraform/ses.auto.tfvars
+*.log
+.DS_Store
+coverage/
+.aws-sam/
+tests/results/
+tests/e2e/node_modules/
+tests/e2e/playwright-report/
+tests/e2e/test-results/

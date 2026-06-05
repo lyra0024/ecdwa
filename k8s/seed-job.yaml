@@ -1,0 +1,34 @@
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: aerolink-seed-db
+  namespace: aerolink
+spec:
+  ttlSecondsAfterFinished: 300
+  backoffLimit: 1
+  template:
+    spec:
+      restartPolicy: Never
+      containers:
+        - name: seed
+          image: postgres:16-alpine
+          command:
+            - sh
+            - -c
+            - |
+              URL="${DATABASE_URL//sslmode=no-verify/sslmode=require}"
+              psql "$URL" -v ON_ERROR_STOP=1 -f /seed/seed-data.sql
+          env:
+            - name: DATABASE_URL
+              valueFrom:
+                secretKeyRef:
+                  name: aerolink-secrets
+                  key: DATABASE_URL
+          volumeMounts:
+            - name: seed
+              mountPath: /seed
+              readOnly: true
+      volumes:
+        - name: seed
+          configMap:
+            name: aerolink-seed-sql

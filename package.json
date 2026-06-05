@@ -1,0 +1,24 @@
+{
+  "name": "aerolink",
+  "version": "1.0.0",
+  "private": true,
+  "description": "AeroLink Airline Systems Platform — cloud-native microservices",
+  "workspaces": [
+    "shared",
+    "services/*",
+    "lambdas/*"
+  ],
+  "scripts": {
+    "build": "npm run build --workspaces --if-present",
+    "test": "npm run test --workspaces --if-present",
+    "test:unit": "npm run test -w @aerolink/shared",
+    "test:integration": "bash scripts/smoke-test.sh",
+    "test:integration:aws": "bash scripts/verify-aws.sh",
+    "test:load": "bash scripts/run-load-tests.sh",
+    "test:e2e": "npm install --prefix tests/e2e && npm test --prefix tests/e2e",
+    "seed": "bash scripts/seed-db.sh"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}

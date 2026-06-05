@@ -1,0 +1,124 @@
+services:
+  gateway:
+    build:
+      context: .
+      dockerfile: services/gateway/Dockerfile
+    ports:
+      - "8080:8080"
+    environment:
+      PORT: 8080
+      DEFAULT_PASSENGER_EMAIL: devi0024@yahoo.com
+      SES_FROM_EMAIL: devi.dissanyake@gmail.com
+      OPS_NOTIFY_EMAIL: devi.dissanyake@gmail.com
+      PUBLIC_BOOKING_URL: http://localhost:3001
+      PUBLIC_FLIGHT_OPS_URL: http://localhost:3004
+      PUBLIC_PAYMENT_URL: http://localhost:3005
+      PUBLIC_CHECK_IN_URL: http://localhost:3002
+      PUBLIC_BAGGAGE_URL: http://localhost:3003
+
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: aerolink
+      POSTGRES_PASSWORD: aerolink
+      POSTGRES_DB: aerolink
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U aerolink"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  flight-ops:
+    build:
+      context: .
+      dockerfile: services/flight-ops/Dockerfile
+    environment:
+      PORT: 3004
+      DATABASE_URL: postgresql://aerolink:aerolink@postgres:5432/aerolink
+      EVENT_MODE: local
+      JWT_SECRET: dev-secret
+    ports:
+      - "3004:3004"
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  booking:
+    build:
+      context: .
+      dockerfile: services/booking/Dockerfile
+    environment:
+      PORT: 3001
+      DATABASE_URL: postgresql://aerolink:aerolink@postgres:5432/aerolink
+      EVENT_MODE: local
+      JWT_SECRET: dev-secret
+      FLIGHT_OPS_URL: http://flight-ops:3004
+    ports:
+      - "3001:3001"
+    depends_on:
+      - flight-ops
+      - postgres
+
+  payment:
+    build:
+      context: .
+      dockerfile: services/payment/Dockerfile
+    environment:
+      PORT: 3005
+      DATABASE_URL: postgresql://aerolink:aerolink@postgres:5432/aerolink
+      EVENT_MODE: local
+      JWT_SECRET: dev-secret
+      BOOKING_URL: http://booking:3001
+      FLIGHT_OPS_URL: http://flight-ops:3004
+      PAYMENT_MODE: mock
+      EMAIL_MODE: log
+      SES_FROM_EMAIL: devi.dissanyake@gmail.com
+      OPS_NOTIFY_EMAIL: devi.dissanyake@gmail.com
+      SES_PASSENGER_REDIRECT: devi0024@yahoo.com
+    ports:
+      - "3005:3005"
+    depends_on:
+      - booking
+      - postgres
+
+  check-in:
+    build:
+      context: .
+      dockerfile: services/check-in/Dockerfile
+    environment:
+      PORT: 3002
+      DATABASE_URL: postgresql://aerolink:aerolink@postgres:5432/aerolink
+      JWT_SECRET: dev-secret
+      BOOKING_URL: http://booking:3001
+      FLIGHT_OPS_URL: http://flight-ops:3004
+      EMAIL_MODE: log
+      SES_FROM_EMAIL: devi.dissanyake@gmail.com
+      SES_PASSENGER_REDIRECT: devi0024@yahoo.com
+    ports:
+      - "3002:3002"
+    depends_on:
+      - booking
+      - postgres
+
+  baggage:
+    build:
+      context: .
+      dockerfile: services/baggage/Dockerfile
+    restart: unless-stopped
+    environment:
+      PORT: 3003
+      DATABASE_URL: postgresql://aerolink:aerolink@postgres:5432/aerolink
+      EVENT_MODE: local
+      JWT_SECRET: dev-secret
+    ports:
+      - "3003:3003"
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+volumes:
+  postgres_data:

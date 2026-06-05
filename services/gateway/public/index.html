@@ -1,0 +1,414 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>AeroLink — Book &amp; Fly</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400;0,9..40,500;0,9..40,600;0,9..40,700;1,9..40,400&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/css/app.css" />
+  <script src="https://unpkg.com/lucide@0.468.0/dist/umd/lucide.min.js" defer></script>
+</head>
+<body>
+  <div class="app-bg" aria-hidden="true"></div>
+
+  <header class="header">
+    <div class="header-inner">
+      <a href="#" class="brand" id="brand-home">
+        <span class="brand-icon" aria-hidden="true"><i data-lucide="plane"></i></span>
+        <span class="brand-text">AeroLink</span>
+      </a>
+      <nav id="main-nav" class="nav hidden" aria-label="Main"></nav>
+      <div id="user-bar" class="user-bar hidden">
+        <span id="user-badge" class="role-badge"></span>
+        <span id="user-email" class="user-email"></span>
+        <button type="button" id="btn-sign-out" class="btn btn-ghost-light btn-sm">Sign out</button>
+      </div>
+    </div>
+  </header>
+
+  <div id="journey-bar" class="journey-bar hidden" aria-label="Booking progress">
+    <ol class="journey-steps" id="journey-steps"></ol>
+  </div>
+
+  <div id="email-demo-banner" class="email-demo-banner hidden" role="status">
+    <strong>Demo email delivery:</strong>
+    Passenger e-tickets and boarding passes are sent to
+    <span id="email-demo-to">devi0024@yahoo.com</span>
+    (check spam — delivery can take 2–5 minutes). Sender: devi.dissanyake@gmail.com.
+  </div>
+
+  <div class="layout">
+    <main class="main">
+      <!-- Sign in -->
+      <section id="view-sign-in" class="panel panel-hero">
+        <div class="hero-grid">
+          <div class="hero-copy">
+            <p class="eyebrow">Cloud-native airline platform</p>
+            <h1>Fly smarter with AeroLink</h1>
+            <p class="lead">Book flights, receive your e-ticket, check in online, and track baggage — like a real airline.</p>
+            <ul class="hero-features">
+              <li><i data-lucide="layout-grid"></i> Interactive 3+3 cabin seat map</li>
+              <li><i data-lucide="mail"></i> E-ticket emailed after payment</li>
+              <li><i data-lucide="layers"></i> Separate check-in &amp; baggage portals</li>
+            </ul>
+          </div>
+          <div class="hero-card">
+            <h2>Sign in</h2>
+            <p class="muted">Demo JWT auth · production uses Cognito</p>
+            <form id="form-sign-in" class="form">
+              <label class="field">
+                <span>Email</span>
+                <input type="email" name="email" value="demo@aerolink.com" required autocomplete="email" />
+              </label>
+              <label class="field">
+                <span>Role</span>
+                <select name="role">
+                  <option value="passenger">Passenger</option>
+                  <option value="agent">Agent / Airport ops</option>
+                  <option value="admin">Admin</option>
+                </select>
+              </label>
+              <button type="submit" class="btn btn-primary btn-block">Continue</button>
+            </form>
+            <p id="sign-in-error" class="error hidden"></p>
+          </div>
+        </div>
+      </section>
+
+      <!-- Passenger dashboard -->
+      <section id="view-dashboard" class="panel hidden">
+        <header class="panel-head">
+          <div>
+            <h1>Travel hub</h1>
+            <p class="muted">Manage your journey — each service is a separate step</p>
+          </div>
+        </header>
+        <div class="dash-grid">
+          <a href="#" class="dash-card dash-card-primary" data-go="view-flights">
+            <span class="dash-icon" aria-hidden="true"><i data-lucide="plane"></i></span>
+            <h2>Book a flight</h2>
+            <p>Search routes, pick a seat, pay &amp; get your e-ticket</p>
+          </a>
+          <a href="#" class="dash-card" data-go="view-check-in">
+            <span class="dash-icon" aria-hidden="true"><i data-lucide="ticket"></i></span>
+            <h2>Online check-in</h2>
+            <p>Booking reference + email · boarding pass</p>
+          </a>
+          <a href="#" class="dash-card" data-go="view-baggage">
+            <span class="dash-icon" aria-hidden="true"><i data-lucide="luggage"></i></span>
+            <h2>Baggage</h2>
+            <p>Register luggage &amp; track status</p>
+          </a>
+          <a href="#" class="dash-card" data-go="view-bookings">
+            <span class="dash-icon" aria-hidden="true"><i data-lucide="clipboard-list"></i></span>
+            <h2>My trips</h2>
+            <p>View bookings &amp; booking references</p>
+          </a>
+        </div>
+      </section>
+
+      <!-- Flights -->
+      <section id="view-flights" class="panel hidden">
+        <header class="panel-head">
+          <div>
+            <h1>Find a flight</h1>
+            <p class="muted">Select a route to choose your seat</p>
+          </div>
+          <button type="button" id="btn-dash-from-flights" class="btn btn-ghost btn-with-icon"><i data-lucide="arrow-left" aria-hidden="true"></i> Hub</button>
+        </header>
+        <div id="flights-loading" class="loader">Loading flights…</div>
+        <div id="flights-list" class="flight-grid"></div>
+        <p id="flights-error" class="error hidden"></p>
+      </section>
+
+      <!-- Seat map -->
+      <section id="view-seats" class="panel hidden">
+        <header class="panel-head">
+          <div>
+            <h1>Choose your seat</h1>
+            <p class="muted">Tap an available seat · 3+3 cabin layout</p>
+          </div>
+          <button type="button" id="btn-back-flights" class="btn btn-ghost btn-with-icon"><i data-lucide="arrow-left" aria-hidden="true"></i> Flights</button>
+        </header>
+        <div id="seat-flight-summary" class="summary-card"></div>
+        <div class="fuselage">
+          <div class="fuselage-nose" aria-hidden="true"><span>FRONT</span></div>
+          <div id="seat-map" class="seat-map" role="grid" aria-label="Seat map"></div>
+          <div class="fuselage-tail" aria-hidden="true"></div>
+        </div>
+        <div class="seat-legend">
+          <span><i class="swatch available"></i> Available</span>
+          <span><i class="swatch selected"></i> Selected</span>
+          <span><i class="swatch occupied"></i> Occupied</span>
+          <span><i class="swatch exit"></i> Extra legroom</span>
+        </div>
+        <p id="seat-selected-label" class="seat-pick">No seat selected</p>
+        <div class="form-actions">
+          <button type="button" id="btn-to-passenger" class="btn btn-primary" disabled>Continue to details</button>
+        </div>
+        <p id="seats-error" class="error hidden"></p>
+      </section>
+
+      <!-- Passenger details -->
+      <section id="view-passenger" class="panel hidden">
+        <header class="panel-head">
+          <div>
+            <h1>Passenger &amp; contact</h1>
+            <p class="muted">Details for booking and e-ticket email</p>
+          </div>
+          <button type="button" id="btn-back-seats" class="btn btn-ghost btn-with-icon"><i data-lucide="arrow-left" aria-hidden="true"></i> Change seat</button>
+        </header>
+        <div id="passenger-flight-summary" class="summary-card"></div>
+        <p id="passenger-seat-display" class="chip chip-seat"></p>
+        <form id="form-book" class="form form-grid">
+          <label class="field">
+            <span>First name</span>
+            <input type="text" name="firstName" required autocomplete="given-name" />
+          </label>
+          <label class="field">
+            <span>Last name</span>
+            <input type="text" name="lastName" required autocomplete="family-name" />
+          </label>
+          <label class="field field-full">
+            <span>Email (e-ticket · use verified passenger inbox)</span>
+            <input type="email" name="passengerEmail" value="devi0024@yahoo.com" required autocomplete="email" />
+          </label>
+          <label class="field">
+            <span>Phone</span>
+            <input type="tel" name="phone" autocomplete="tel" placeholder="+94 …" />
+          </label>
+          <label class="field">
+            <span>Passport / ID</span>
+            <input type="text" name="passport" placeholder="Optional" />
+          </label>
+          <label class="field field-full">
+            <span>Date of birth</span>
+            <input type="date" name="dob" />
+          </label>
+          <label class="field field-full checkbox-field">
+            <input type="checkbox" name="terms" required />
+            <span>I agree to AeroLink terms and privacy policy (demo).</span>
+          </label>
+          <div class="field-full form-actions">
+            <button type="submit" class="btn btn-primary btn-lg">Continue to payment</button>
+          </div>
+        </form>
+        <p id="book-error" class="error hidden"></p>
+      </section>
+
+      <!-- Payment & e-ticket (booking flow ends here) -->
+      <section id="view-payment" class="panel hidden">
+        <header class="panel-head">
+          <div>
+            <h1>Payment &amp; e-ticket</h1>
+            <p class="muted">Complete checkout — your e-ticket is generated here</p>
+          </div>
+        </header>
+        <div id="payment-summary" class="summary-card"></div>
+        <div class="pay-layout">
+          <article class="pay-panel">
+            <h2>Secure payment</h2>
+            <p class="muted">PCI-DSS: card data tokenized via Stripe in production.</p>
+            <div class="pay-card-visual">
+              <span class="pay-chip"></span>
+              <span class="pay-number">•••• •••• •••• 4242</span>
+              <span class="pay-meta">Mock checkout · USD</span>
+            </div>
+            <label class="field">
+              <span>Amount (USD)</span>
+              <input type="number" id="pay-amount" readonly />
+            </label>
+            <button type="button" id="btn-pay" class="btn btn-primary btn-block">Pay now</button>
+            <p id="pay-result" class="status-msg"></p>
+            <p id="payment-error" class="error hidden"></p>
+          </article>
+          <article id="eticket-card" class="eticket-card hidden">
+            <div class="eticket-stub">
+              <span class="eticket-airline">AeroLink</span>
+              <span class="eticket-label">E-TICKET</span>
+            </div>
+            <div id="eticket-body" class="eticket-body"></div>
+            <button type="button" id="btn-print-eticket" class="btn btn-ghost btn-sm">Print / Save PDF</button>
+            <p class="eticket-next muted">Next: use <strong>Online check-in</strong> from the hub with your booking ID &amp; email.</p>
+          </article>
+        </div>
+        <div class="form-actions" style="margin-top:1.5rem">
+          <button type="button" id="btn-to-hub-after-pay" class="btn btn-secondary">Back to travel hub</button>
+          <button type="button" id="btn-go-checkin" class="btn btn-primary hidden">Go to check-in</button>
+        </div>
+      </section>
+
+      <!-- Online check-in (standalone) -->
+      <section id="view-check-in" class="panel hidden">
+        <header class="panel-head">
+          <div>
+            <h1>Online check-in</h1>
+            <p class="muted">Enter booking reference &amp; email used when booking</p>
+          </div>
+          <button type="button" id="btn-dash-from-checkin" class="btn btn-ghost btn-with-icon"><i data-lucide="arrow-left" aria-hidden="true"></i> Hub</button>
+        </header>
+        <form id="form-check-in-lookup" class="form lookup-form">
+          <label class="field field-full">
+            <span>Booking reference</span>
+            <input type="text" name="bookingId" placeholder="Full UUID from confirmation email" required autocomplete="off" />
+          </label>
+          <label class="field field-full">
+            <span>Email address (must match booking)</span>
+            <input type="email" name="passengerEmail" value="devi0024@yahoo.com" required autocomplete="email" />
+          </label>
+          <p class="muted form-hint">E-tickets &amp; boarding passes go to this address. Sender: devi.dissanyake@gmail.com</p>
+          <button type="submit" class="btn btn-primary">Find booking</button>
+        </form>
+        <div id="check-in-booking-preview" class="summary-card hidden"></div>
+        <div class="action-row">
+          <button type="button" id="btn-do-check-in" class="btn btn-primary hidden">Complete check-in</button>
+          <button type="button" id="btn-resend-boarding-email" class="btn btn-secondary hidden">Email boarding pass</button>
+        </div>
+        <p id="check-in-error" class="error hidden"></p>
+        <p id="check-in-status" class="status-msg"></p>
+        <div id="boarding-pass-card" class="boarding-pass hidden">
+          <div class="bp-header">
+            <span class="bp-airline">AeroLink</span>
+            <span class="bp-type">BOARDING PASS</span>
+          </div>
+          <div class="bp-body" id="boarding-pass-body"></div>
+          <button type="button" id="btn-print-pass" class="btn btn-ghost btn-sm">Print / Save PDF</button>
+        </div>
+      </section>
+
+      <!-- Baggage (standalone) -->
+      <section id="view-baggage" class="panel hidden">
+        <header class="panel-head">
+          <div>
+            <h1>Baggage</h1>
+            <p class="muted">Link bags to your booking · live status tracking</p>
+          </div>
+          <button type="button" id="btn-dash-from-baggage" class="btn btn-ghost btn-with-icon"><i data-lucide="arrow-left" aria-hidden="true"></i> Hub</button>
+        </header>
+        <form id="form-baggage-register" class="form form-grid lookup-form">
+          <label class="field field-full">
+            <span>Booking reference</span>
+            <input type="text" name="bookingId" placeholder="UUID from your e-ticket" required />
+          </label>
+          <label class="field field-full">
+            <span>Email address (must match booking)</span>
+            <input type="email" name="passengerEmail" value="devi0024@yahoo.com" required autocomplete="email" />
+          </label>
+          <label class="field">
+            <span>Bag type</span>
+            <select name="bagType" required>
+              <option value="checked">Checked bag (23 kg)</option>
+              <option value="carry_on">Carry-on</option>
+              <option value="oversized">Oversized / extra</option>
+              <option value="sports">Sports equipment</option>
+            </select>
+          </label>
+          <label class="field">
+            <span>Weight (kg)</span>
+            <input type="number" name="weightKg" min="1" max="50" step="0.5" placeholder="23" />
+          </label>
+          <button type="submit" class="btn btn-primary">Register baggage</button>
+        </form>
+        <p id="baggage-error" class="error hidden"></p>
+        <p id="baggage-status-msg" class="status-msg"></p>
+        <div id="baggage-tracker-panel" class="tracker-panel hidden">
+          <div class="tracker-head">
+            <span id="baggage-tag-display" class="tracker-tag"></span>
+            <span id="baggage-type-display" class="tracker-meta"></span>
+          </div>
+          <div class="tracker-progress-wrap">
+            <div id="baggage-progress-fill" class="tracker-progress-fill"></div>
+          </div>
+          <div id="baggage-tracker-steps" class="tracker-steps"></div>
+          <p class="tracker-hint muted">Status updates automatically · airport ops advance stages</p>
+        </div>
+        <form id="form-baggage-track-tag" class="form form-section">
+          <label class="field field-full">
+            <span>Or track by tag</span>
+            <div class="input-btn-row">
+              <input type="text" name="tagNumber" placeholder="BAG-XXXXXX" autocomplete="off" />
+              <button type="submit" class="btn btn-primary">Track</button>
+            </div>
+          </label>
+        </form>
+      </section>
+
+      <!-- My bookings -->
+      <section id="view-bookings" class="panel hidden">
+        <header class="panel-head">
+          <div>
+            <h1>My bookings</h1>
+          </div>
+          <button type="button" id="btn-dash-from-bookings" class="btn btn-ghost btn-with-icon"><i data-lucide="arrow-left" aria-hidden="true"></i> Hub</button>
+        </header>
+        <div id="bookings-list" class="bookings-list"></div>
+        <p id="bookings-error" class="error hidden"></p>
+      </section>
+
+      <!-- Ops flights -->
+      <section id="view-ops-flights" class="panel panel-ops hidden">
+        <header class="panel-head">
+          <h1>Flight operations</h1>
+          <p class="muted">Admin · pricing &amp; schedule updates</p>
+        </header>
+        <label class="field">
+          <span>Flight</span>
+          <select id="ops-flight-select" class="select-wide"></select>
+        </label>
+        <div id="ops-flight-detail" class="summary-card"></div>
+        <form id="form-pricing" class="form form-inline">
+          <label class="field">
+            <span>Price (USD)</span>
+            <input type="number" name="price" min="1" step="1" required />
+          </label>
+          <button type="submit" class="btn btn-primary">Update pricing</button>
+        </form>
+        <form id="form-schedule" class="form form-inline">
+          <label class="field">
+            <span>Departure</span>
+            <input type="datetime-local" name="departureAt" required />
+          </label>
+          <button type="submit" class="btn btn-secondary">Update schedule</button>
+        </form>
+        <p id="ops-flights-status" class="status-msg"></p>
+        <p id="ops-flights-error" class="error hidden"></p>
+      </section>
+
+      <!-- Ops baggage -->
+      <section id="view-ops-baggage" class="panel panel-ops hidden">
+        <header class="panel-head">
+          <h1>Baggage operations</h1>
+        </header>
+        <form id="form-ops-baggage-lookup" class="form form-inline">
+          <label class="field">
+            <span>Bag tag</span>
+            <input type="text" name="tagNumber" required />
+          </label>
+          <button type="submit" class="btn btn-primary">Lookup</button>
+        </form>
+        <div id="ops-baggage-detail" class="summary-card hidden"></div>
+        <form id="form-baggage-status" class="form form-inline hidden">
+          <label class="field">
+            <span>Status</span>
+            <select name="status">
+              <option value="checked_in">Checked in</option>
+              <option value="loaded">Loaded</option>
+              <option value="in_transit">In transit</option>
+              <option value="delivered">Delivered</option>
+            </select>
+          </label>
+          <button type="submit" class="btn btn-primary">Update</button>
+        </form>
+        <p id="ops-baggage-status" class="status-msg"></p>
+        <p id="ops-baggage-error" class="error hidden"></p>
+      </section>
+    </main>
+  </div>
+
+  <div id="toast" class="toast hidden" role="status"></div>
+
+  <script src="/js/main.js" type="module"></script>
+</body>
+</html>

@@ -1,0 +1,36 @@
+# ARCHIVED — use Terraform (infra/terraform) + short-run.tfvars for ap-south-1.
+# Do not apply this file unless you intentionally use eksctl instead of Terraform.
+apiVersion: eksctl.io/v1alpha5
+kind: ClusterConfig
+
+metadata:
+  name: aerolink-cluster
+  region: ap-south-1
+  version: "1.30"
+
+vpc:
+  cidr: 10.20.0.0/16
+  nat:
+    gateway: HighlyAvailable
+
+managedNodeGroups:
+  - name: aerolink-ng-1
+    instanceType: t3.small
+    desiredCapacity: 2
+    minSize: 2
+    maxSize: 6
+    volumeSize: 30
+    labels:
+      role: worker
+    tags:
+      Project: AeroLink
+
+iam:
+  withOIDC: true
+
+cloudWatch:
+  clusterLogging:
+    enableTypes:
+      - api
+      - audit
+      - authenticator

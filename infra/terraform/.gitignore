@@ -1,0 +1,11 @@
+.terraform/
+*.tfstate
+*.tfstate.*
+.terraform.lock.hcl
+*.tfvars
+!short-run.tfvars
+!terraform.tfvars.example
+modules/eventing/build/
+crash.log
+override.tf
+override.tf.json

@@ -1,0 +1,7 @@
+# Copy to ses.auto.tfvars (gitignored) or pass -var-file=ses.auto.tfvars
+# Verify both inboxes via AWS email links before testing (SES sandbox).
+
+# Sender (FROM) + admin ops notifications
+ses_from_email       = "devi.dissanyake@gmail.com"
+# Passenger e-ticket / boarding pass recipient (verify in SES sandbox)
+ses_verify_recipient = "devi0024@yahoo.com"

@@ -1,0 +1,28 @@
+# ConfigMap only — do NOT put DATABASE_URL here (use terraform output + kubectl, see docs/AWS-DEPLOY.md)
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: aerolink-config
+  namespace: aerolink
+data:
+  EVENT_MODE: "aws"
+  EVENT_BUS_NAME: "aerolink-events"
+  AWS_REGION: "ap-south-1"
+  PAYMENT_MODE: "mock"
+  EMAIL_MODE: "ses"
+  # SES sender + admin ops inbox (verified in SES)
+  OPS_NOTIFY_EMAIL: "devi.dissanyake@gmail.com"
+  SES_FROM_EMAIL: "devi.dissanyake@gmail.com"
+  # Passenger inbox — must match booking email & be verified in SES sandbox
+  DEFAULT_PASSENGER_EMAIL: "devi0024@yahoo.com"
+  # SES sandbox: deliver all passenger emails to this verified inbox
+  SES_PASSENGER_REDIRECT: "devi0024@yahoo.com"
+  FLIGHT_OPS_URL: "http://flight-ops:3004"
+  BOOKING_URL: "http://booking:3001"
+  PAYMENT_URL: "http://payment:3005"
+  CHECKIN_URL: "http://check-in:3002"
+  BAGGAGE_URL: "http://baggage:3003"
+  # Booking observability demo (set OPENSEARCH_ENDPOINT after terraform apply)
+  OPENSEARCH_REGION: "us-east-1"
+  OPENSEARCH_INDEX: "aerolink-events"
+  # OPENSEARCH_ENDPOINT: "search-aerolink-short-run-....us-east-1.es.amazonaws.com"
